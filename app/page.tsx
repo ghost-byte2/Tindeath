@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Button } from "./components/ui/button";
 import { Card } from "./components/ui/card";
 import { Heart, X, Skull, Flame,PhoneCall,Phone,PhoneOff,} from "lucide-react";
-import { generateDay, type DayProfile } from "./profiles";
+import { generateDay, type DayProfile,CANONICAL_PROFILES,FINAL_PROFILE} from "./profiles";
 import { Undo2 } from "lucide-react";
 import { FINAL_DAY_PROFILES } from "./profiles";
 import { Input } from "./components/ui/input";
@@ -945,7 +945,7 @@ function WonView2({ onReset }: { onReset: () => void }) {
   "",
   "Reiniciando sistema...",
   "Restabelecendo conexão...",
-  "System success: Anomalias removidas.Perfis corrompidos apagados.",
+  "System success: Novo perfil cadastrado.",
   "",
   "voce conseguiu.",
   "As notificações finalmente pararam.",
@@ -991,48 +991,100 @@ function WonView2({ onReset }: { onReset: () => void }) {
     </Card>
   );
 }
-type Reply = { text: string; killerSays: string; next: number | "end" };
-type DialogueNode = { id: number; victimMessage: string; replies: Reply[] };
+
+type Reply = {
+  text: string;
+  killerSays: string;
+  next: number | "end";
+};
+
+type DialogueNode = {
+  id: number;
+  victimMessage: string;
+  replies: Reply[];
+};
 
 const dialogue: DialogueNode[] = [
   {
     id: 0,
-    victimMessage: "Por que tá tudo estranho nesse aplicativo?",
+    victimMessage:
+      "Oi... você ainda está aí? Acho que tem alguma coisa errada com esse aplicativo.",
     replies: [
-      { text: "Parece bem apetitoso.😈", killerSays: "Parece bem apetitoso.😈", next: 1 },
-      { text: "Estava esperando por voce.", killerSays: "Você não me viu chegando.", next: 2 },
+      {
+        text: "Que tipo de coisa?",
+        killerSays: "Que tipo de coisa?",
+        next: 1,
+      },
+      {
+        text: "Eu estava esperando você.",
+        killerSays: "Eu estava esperando você.",
+        next: 2,
+      },
     ],
   },
   {
     id: 1,
-    victimMessage: "Como assim???",
+    victimMessage:
+      "Meu perfil mudou sozinho. Tem fotos aqui que eu nunca coloquei... você também está vendo isso?",
     replies: [
-      { text: "A brincadeira esta so começando 😈", killerSays: "A brincadeira esta so começando 😈", next: 3 },
-      { text: "Cuidado estou na sua porta", killerSays: "Cuidado estou na sua porta", next: 3 },
+      {
+        text: "Talvez seja apenas um erro.",
+        killerSays: "Erros não acontecem por acaso.",
+        next: 3,
+      },
+      {
+        text: "Eu sei o que está acontecendo.",
+        killerSays: "Eu sei o que está acontecendo.",
+        next: 3,
+      },
     ],
   },
   {
     id: 2,
-    victimMessage: "Quem e Você? tá me assustando, para agora!",
+    victimMessage:
+      "Espera... eu conheço esse nome. Como você sabe quem eu sou? A gente já se encontrou?",
     replies: [
-      { text: "Sou seu assassino favorito hahah", killerSays: "Sou seu assassino favorito hahah", next: 3 },
-      { text: "esperei tanto por esse momento 😈", killerSays: "esperei tanto por esse momento 😈", next: 3 },
+      {
+        text: "Você não se lembra de mim?",
+        killerSays: "Você não se lembra de mim?",
+        next: 3,
+      },
+      {
+        text: "Agora é tarde demais.",
+        killerSays: "Agora é tarde demais.",
+        next: 3,
+      },
     ],
   },
   {
     id: 3,
-    victimMessage: "o que voce ta falando?? Me deixa em paz!",
+    victimMessage:
+      "Tem alguém olhando para mim pela janela... Meu celular está recebendo notificações sem parar. Por favor, me diz que você também está vendo isso.",
     replies: [
-      { text: "Matar vítima 🔪", killerSays: "Esse cachorro ja vai morrer viu...", next: "end" },
+      {
+        text: "Eu estou vendo. Não se preocupe.",
+        killerSays: "Parabéns Agora você tambem faz parte da história 😈",
+        next: "end",
+      },
     ],
   },
 ];
 
-type ChatMsg = { from: "victim" | "killer"; text: string };
+type ChatMsg = {
+  from: "victim" | "killer";
+  text: string;
+};
+
+const victimProfile: DayProfile = {
+  ...FINAL_PROFILE[0], // Felipe host
+  hasAnomaly: false,
+};
 
 function WonView({ onContinue }: { onContinue: () => void }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+
   const [answered, setAnswered] = useState(false);
+  const [showVictimProfile, setShowVictimProfile] = useState(false);
   const [showChat, setShowChat] = useState(false);
 
   const [currentNodeId, setCurrentNodeId] = useState(0);
@@ -1041,31 +1093,43 @@ function WonView({ onContinue }: { onContinue: () => void }) {
   const [awaitingChoice, setAwaitingChoice] = useState(false);
   const [finished, setFinished] = useState(false);
 
-  const currentNode = dialogue.find((n) => n.id === currentNodeId)!;
+  const currentNode = dialogue.find(
+    (n) => n.id === currentNodeId
+  )!;
 
+  // Música da ligação
   useEffect(() => {
     const audio = new Audio("/celular.mp3");
     audio.loop = true;
     audio.volume = 0.3;
     audio.play();
+
     audioRef.current = audio;
+
     return () => {
       audio.pause();
       audio.currentTime = 0;
     };
   }, []);
 
-  // Quando o chat abre ou muda de nó: vítima "digitando" e depois manda a msg
+  // Quando o chat abre, a vítima envia a primeira mensagem
   useEffect(() => {
     if (!showChat) return;
+
     setTyping(true);
     setAwaitingChoice(false);
-    const t = setTimeout(() => {
-      setHistory((h) => [...h, { from: "victim", text: currentNode.victimMessage }]);
+
+    const timer = setTimeout(() => {
+      setHistory((h) => [
+        ...h,
+        { from: "victim", text: currentNode.victimMessage },
+      ]);
+
       setTyping(false);
       setAwaitingChoice(true);
     }, 1400);
-    return () => clearTimeout(t);
+
+    return () => clearTimeout(timer);
   }, [showChat, currentNodeId]);
 
   function stopAudio() {
@@ -1075,91 +1139,189 @@ function WonView({ onContinue }: { onContinue: () => void }) {
     }
   }
 
+  // Atender ligação
   function answerCall() {
-    if (!audioRef.current) return;
-    audioRef.current.pause();
-    audioRef.current.currentTime = 0;
+    stopAudio();
 
     const speech = new Audio("/monstro.mp3");
     speech.volume = 1;
+
     audioRef.current = speech;
+
     speech.play();
 
     setAnswered(true);
-    speech.onended = () => setShowChat(true);
+
+    // Depois da fala, abre o perfil da vítima
+    speech.onended = () => {
+      setShowVictimProfile(true);
+    };
   }
 
+  // Escolha do perfil
+  function handleVictimSwipe(dir: "match" | "reject") {
+    if (dir === "reject") {
+      stopAudio();
+      onContinue();
+      return;
+    }
+
+    // Somente após o match abre o chat
+    setShowVictimProfile(false);
+    setShowChat(true);
+  }
+
+  // Respostas do chat
   function chooseReply(reply: Reply) {
     setAwaitingChoice(false);
     setTyping(true);
+
     setTimeout(() => {
       setTyping(false);
+
       if (reply.killerSays) {
-        setHistory((h) => [...h, { from: "killer", text: reply.killerSays }]);
+        setHistory((h) => [
+          ...h,
+          { from: "killer", text: reply.killerSays },
+        ]);
       }
+
       if (reply.next === "end") {
         setFinished(true);
       } else {
-        setTimeout(() => setCurrentNodeId(reply.next as number), 900);
+        setTimeout(() => {
+          setCurrentNodeId(reply.next as number);
+        }, 900);
       }
     }, 1500);
   }
 
   return (
-    <Card className="p-8 bg-black border-0 text-center">
-      {!showChat ? (
-        <>
-          <img className="ml-8 rounded-full" src="/monstro3.png" alt="" width={300} height={100} />
-          <p className="mt-10 text-2xl text-red-100">Lucas is calling you.</p>
+    <>
+      {/* TELA DA LIGAÇÃO */}
+      {!showVictimProfile && !showChat && (
+        <Card className="p-8 bg-black border-0 text-center">
+          <img
+            className="mx-auto rounded-full"
+            src="/monstro3.png"
+            alt="Lucas"
+            width={300}
+            height={300}
+          />
+
+          <p className="mt-10 text-2xl text-red-100">
+            Lucas is calling you.
+          </p>
 
           {!answered ? (
             <div className="mt-20 flex justify-center gap-40">
               <PhoneOff
-                onClick={() => { stopAudio(); onContinue(); }}
-                className="w-15 h-15 text-red-500 rounded-xl bg-red-500/30 p-2"
+                onClick={() => {
+                  stopAudio();
+                  onContinue();
+                }}
+                className="cursor-pointer w-15 h-15 text-red-500 rounded-xl bg-red-500/30 p-2"
               />
+
               <Phone
                 onClick={answerCall}
-                className="float cursor-pointer text-green-500 w-15 h-15 rounded-xl bg-green-500/30 p-2"
+                className="cursor-pointer text-green-500 w-15 h-15 rounded-xl bg-green-500/30 p-2"
               />
             </div>
           ) : (
             <div className="mt-20 flex justify-center">
-              <PhoneOff onClick={()=> {{ stopAudio(); onContinue(); }}} className="w-15 h-15 text-red-500 rounded-xl bg-red-500/30 p-2" />
+              <p className="text-red-400 animate-pulse">
+                Conexão estabelecida...
+              </p>
             </div>
           )}
-        </>
-      ) : (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-black via-red-900 to-blackp-6">
-          <div className="">
-             <h1 className="text-5xl text-red-500 font-bold">It's a Match</h1>
-          <div className=" flex w-full max-w-md text-center">
-           
-            <p className="text-xl text-gray-300 mt-2">Vítima foi encontrada! esse cachorro ja vai morre viu...</p>
-             <img src="/banana.png" className="rounded-xs w-18 h-10 mx-auto mt-6" />
-             </div>
-            <img src="/bananaa.png" className="border-2 border-red-500/20 w-80 h-80 rounded-full mx-auto mt-6" />
+        </Card>
+      )}
 
-            <div className="bg-white rounded-xl p-4 mt-8 min-h-[220px] max-h-[300px] overflow-y-auto flex flex-col gap-3">
+      {/* PERFIL DA VÍTIMA */}
+      {showVictimProfile && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 p-3 animate-in fade-in duration-700">
+          <div className="w-full max-w-md">
+            <div className="text-center mb-4">
+              <p className="text-xs tracking-[0.3em] text-red-500 uppercase">
+                Arquivo encontrado
+              </p>
+
+              <h2 className="text-2xl font-black text-white">
+                RECOMPENSA RESGATADA
+              </h2>
+            </div>
+
+            <SwipeView
+              profile={victimProfile}
+              index={0}
+              total={1}
+              day={10}
+              onBack={() => {}}
+              onSwipe={handleVictimSwipe}
+            />
+
+            <p className="text-center text-xs text-red-400 mt-5 animate-pulse">
+              ESSE CACHORRO VAI MORRE VIU
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* CHAT - SÓ APÓS O MATCH */}
+      {showChat && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-black via-red-950 to-black p-4">
+          <div className="w-full max-w-md">
+
+            <h1 className="text-4xl text-red-500 font-bold text-center">
+              It's a Match <span>❤</span>
+            </h1>
+
+            <p className="text-center text-gray-300 mt-2">
+              Você e {victimProfile.name} deram match...
+            </p>
+
+            <img
+              src={victimProfile.photos[0]}
+              alt={victimProfile.name}
+              className="border-2 border-red-500/40 w-32 h-32 rounded-full mx-auto mt-5 object-cover"
+            />
+
+            {/* HISTÓRICO */}
+            <div className="bg-white rounded-xl p-4 mt-6 min-h-[220px] max-h-[300px] overflow-y-auto flex flex-col gap-3">
+
               {history.map((m, i) =>
                 m.from === "victim" ? (
                   <div key={i}>
-                    <span className="text-xs text-gray-500">Felipelima</span>
+                    <span className="text-xs text-gray-500">
+                      {victimProfile.name}
+                    </span>
+
                     <div className="bg-gray-200 rounded-xl p-2 w-fit max-w-[80%]">
-                      <p className="text-black text-left">{m.text}</p>
+                      <p className="text-black text-left">
+                        {m.text}
+                      </p>
                     </div>
                   </div>
                 ) : (
                   <div key={i} className="flex justify-end">
                     <div className="bg-red-600 rounded-xl p-2 max-w-[80%]">
-                      <p className="text-white text-left">{m.text}</p>
+                      <p className="text-white text-left">
+                        {m.text}
+                      </p>
                     </div>
                   </div>
                 )
               )}
-              {typing && <p className="text-gray-500 text-left">Digitando...</p>}
+
+              {typing && (
+                <p className="text-gray-500 text-left animate-pulse">
+                  Digitando...
+                </p>
+              )}
             </div>
 
+            {/* RESPOSTAS */}
             {awaitingChoice && !finished && (
               <div className="flex flex-col gap-2 mt-5">
                 {currentNode.replies.map((r, i) => (
@@ -1174,17 +1336,22 @@ function WonView({ onContinue }: { onContinue: () => void }) {
               </div>
             )}
 
+            {/* FINAL DO CHAT */}
             {finished && (
               <Button
                 className="mt-5 w-full bg-red-700 hover:bg-red-800 text-white font-bold"
-                onClick={onContinue}
+                onClick={() => {
+                  stopAudio();
+                  onContinue();
+                }}
               >
-                Matar vitima 💀
+                Continuar 💀
               </Button>
             )}
           </div>
         </div>
       )}
-    </Card>
+    </>
   );
 }
+

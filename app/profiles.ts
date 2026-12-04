@@ -106,6 +106,20 @@ export const CANONICAL_PROFILES: Profile[] = [
     location: "Recife, PE"
   },
 ];
+export const FINAL_PROFILE: Profile[] = [
+   {
+  id: "p10",
+    name: "Felipe lima",
+    age: 20,
+    photos: [
+        "/profiles/banana.png",
+        "/profiles/yo.png",
+        "/profiles/bananaa.png",
+    ],
+    bio: "Gamer developer, criador do jogo Tindeath novas respostas e novas perguntas em breve estará disponivel, obrigado por jogar ksk ❤ ",
+    location: "Minas Gerais, MG",
+  }
+]
 export const FINAL_DAY_PROFILES: Profile[] = [
  {
   id: "f1",
