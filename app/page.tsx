@@ -1062,7 +1062,7 @@ const dialogue: DialogueNode[] = [
       "Tem alguém olhando para mim pela janela... Meu celular está recebendo notificações sem parar. Por favor, me diz que você também está vendo isso.",
     replies: [
       {
-        text: "Eu estou vendo. Não se preocupe.",
+        text: "Eu estou te vendo. Não se preocupe.",
         killerSays: "Parabéns Agora você tambem faz parte da história 😈",
         next: "end",
       },

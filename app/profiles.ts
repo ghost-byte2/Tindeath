@@ -303,7 +303,7 @@ export const PROFILE_LOCATION_ANOMALIES: Record<string,string[]> = {
     "Santa catarina, SC"
   ],
   p7: [
-    "Perto de voce 😈,0 KM"
+    "Minas Gerais, MG"
   ],
   p8: [
     "parana,PR"
