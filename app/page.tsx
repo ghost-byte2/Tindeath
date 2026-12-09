@@ -55,7 +55,7 @@ export default function TindeathGame() {
   const [pendingDeath, setPendingDeath] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const JUMPSCARES = [
-  "/monstroo1.png",
+  "/monstroo.png",
 ];
 
 
@@ -238,12 +238,12 @@ function sendMessage() {
     if (audioRef.current) {
       audioRef.current.play();
     }
-  }, 500);
+  }, 200);
 
     // Finaliza o jumpscare após 700ms
   const finishTimer = setTimeout(() => {
     onFinish();
-  }, 500);
+  }, 200);
 
     return () => {
       clearTimeout(resumeTimer);
@@ -252,7 +252,7 @@ function sendMessage() {
   }, [onFinish]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black">
+    <div className="fixed inset-0 z-50 bg-black animate-pulse">
       <img
         src={image}
         alt="Jumpscare"
@@ -364,9 +364,9 @@ function sendMessage() {
 }
 
   return (
-    <main className="h-dvh w-full overflow-hidden text-foreground flex flex-col items-center">
+    <main className="min-h-screen text-foreground flex flex-col items-center px-1 py-2">
        {phase !== "story" && <Header day={save.day} />}
-      <div className="w-full max-w-md flex-1 min-h-0 flex flex-col items-stretch justify-center">
+      <div className=" w-full max-w-md flex-1 flex flex-col items-stretch justify-center">
         {phase === "story" && (
   <StoryIntro onContinue={() => setPhase("intro")} />
 )}
@@ -406,7 +406,7 @@ function sendMessage() {
   ) - 1;
   const finalProfile = FINAL_DAY_PROFILES[profileIndex];
   return (
-   <div className=" overflow-hidden fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-br from-purple-600 via-red-400 to-purple-700 p-6 animate-in fade-in duration-[1000ms]">
+   <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-br from-purple-600 via-red-400 to-purple-700 p-6 animate-in fade-in duration-[1000ms]">
     <h1 className=" text-red-600 text-5xl font-bold mb-2 tracking-wider drop-shadow-lg">
       It's a Match<b className="text-red-600"> ‪‪❤︎‬</b>
     </h1>
@@ -510,7 +510,7 @@ function sendMessage() {
   <WonView2 onReset={resetRun} />
 )}
       </div>
-      
+      <Footer />
     </main>
   );
 }
@@ -650,7 +650,7 @@ function SystemError({ onFinish }: { onFinish: () => void }) {
 //header do jogo
 function Header({ day }: { day: number }) {
   return (
-    <header className=" mt-2 pr-2 w-full max-w-md flex items-center justify-between pb-2">
+    <header className="w-full max-w-md flex items-center justify-between pb-2">
       <div className="flex items-center gap-2">
         <Flame className="size-6 text-primary" />
         <span className="font-black tracking-tight text-xl">
@@ -664,7 +664,11 @@ function Header({ day }: { day: number }) {
   );
 }
 //rodape do jogo
-
+function Footer() {
+  return (
+   <br></br>
+  );
+}
 // intro do jogo 
 function Intro({ onStart, day }: { onStart: () => void; day: number }) {
  useEffect(() => {
@@ -772,21 +776,15 @@ function SwipeView({
   }, [day, index]);
   const photoCount = profile.photos.length;
   return (
-    <div className="w-full h-full min-h-0 flex justify-center overflow-hidden">
-      <div className="flex justify-center w-full">
+    <div className="space-y-1">
+      <div className="flex justify-center">
       <Card
-  key={`${day}-${index}`}
-  className="
-    w-full h-full min-h-0
-    flex flex-col
-    overflow-hidden
-    rounded-none sm:rounded-xl
-    animate-in fade-in zoom-in-95 duration-300
-  "
->
-       <div className="relative w-full flex-1 min-h-[220px] min-w-0 bg-muted overflow-hidden">
-  <img
-    className="absolute inset-0 w-full h-full object-cover object-center"
+        key={`${day}-${index}`}
+        className="overflow-hidden border border-white/30 bg-card animate-in fade-in zoom-in-95 duration-300"
+      >
+        <div className="relative w-full bg-muted">
+           <img
+    className="h-120 w-full sm:h-20 md:h-120 lg:h-150 object-cover"
     src={profile.photos[photoIdx]}
     alt=""
   />
@@ -826,10 +824,10 @@ function SwipeView({
           </div>
         </div>
         {/* biografia do perfil */}
-        <div className="px-4 pt-3 pb-1 flex-shrink-0">
+        <div className="pl-4 pr-4 pb-0">
           <div className="flex items-center mb-3">
              <FaLocationDot className=" size-3 text-white/90"></FaLocationDot>
-              <h2 className=" mt-2 ml-1 text-sm text-foreground/70 font-light">
+              <h2 className="ml-1 text-sm text-foreground/70 font-light">
                 {profile.location}
               </h2>
               </div>
@@ -837,8 +835,11 @@ function SwipeView({
             {profile.bio}
           </p>
         </div>
-        <div className="flex items-center justify-center gap-20 pt-2 mb-2">
-           <button
+       
+      </Card>
+      </div>
+       <div className="flex items-center justify-center gap-20 pt-2">
+          <button
     onClick={onBack}
     disabled={index === 0}
     className="size-16 rounded-full border-2 border-yellow-500 bg-yellow-600 flex items-center justify-center"
@@ -859,8 +860,6 @@ function SwipeView({
         >
           <Heart className="bg-green-700 text-white" />
         </button>
-       </div>
-      </Card>
       </div>
     </div>
   );
