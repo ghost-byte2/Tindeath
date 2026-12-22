@@ -23,7 +23,8 @@ type Phase =
   | "systemError"
   | "lucasCall"
   | "won"
-  | "won2";
+  | "won2"
+  | "statistics";
 //chave para acessar o localstorage
 const STORAGE_KEY = "tindeath::v1";
 type Save = { day: number; runSeed: string };
@@ -57,6 +58,13 @@ export default function TindeathGame() {
   const JUMPSCARES = [
   "/monstroo.png",
 ];
+const [gameStats, setGameStats] = useState({
+  startTime: 0,
+  anomalyErrors: 0,
+  matches: 0,
+  totalAnomalies: 0,
+  totalTime: 0,
+});
 
 
 const [matchedAnomaly, setMatchedAnomaly] = useState<DayProfile | null>(null);
@@ -96,6 +104,13 @@ useEffect(() => {
   setIndex(0);
   setSwipes([]);
   setLastWrong(null);
+  setGameStats((prev) => ({
+  ...prev,
+  startTime: prev.startTime || Date.now(),
+  totalAnomalies:
+    prev.totalAnomalies +
+    profiles.filter((profile) => profile.hasAnomaly).length,
+}));
   setPhase("swiping");
 //condiçao para restart do audio
   if (!startedAudioRef.current) {
@@ -125,6 +140,12 @@ useEffect(() => {
   return () => clearTimeout(timer);
 }, [phase, userMessage, matchedAnomaly]);
  function swipe(dir: "match" | "reject") {
+  if (dir === "match") {
+  setGameStats((prev) => ({
+    ...prev,
+    matches: prev.matches + 1,
+  }));
+}
   const next = [...swipes, dir];
   setSwipes(next);
   const current = profiles[index];
@@ -276,6 +297,18 @@ function sendMessage() {
   return;
 }
   const correct = foundAnomaly === anomaliesExist;
+  if (!correct) {
+  setGameStats((prev) => ({
+    ...prev,
+    anomalyErrors:
+      prev.anomalyErrors +
+      (anomaliesExist && !foundAnomaly ? 1 : 0),
+
+    matches:
+      prev.matches +
+      (anomaliesExist && foundAnomaly ? 1 : 0),
+  }));
+}
 //verifica se o jogador perdeu o jogo
  if (!correct) {
   const next = { day: 1, runSeed: `seed-${Date.now()}` };
@@ -507,11 +540,113 @@ function sendMessage() {
 )}
 
 {phase === "won2" && (
-  <WonView2 onReset={resetRun} />
+  <WonView2
+    onReset={() => {
+      setGameStats((prev) => ({
+        ...prev,
+        totalTime: Date.now() - prev.startTime,
+      }));
+
+      setPhase("statistics");
+    }}
+  />
+)}
+{phase === "statistics" && (
+  <StatisticsView
+    stats={gameStats}
+    onRestart={() => {
+      setGameStats({
+        startTime: 0,
+        anomalyErrors: 0,
+        matches: 0,
+        totalAnomalies: 0,
+        totalTime: 0,
+      });
+
+      resetRun();
+    }}
+  />
 )}
       </div>
       <Footer />
     </main>
+  );
+}
+type GameStats = {
+  startTime: number;
+  anomalyErrors: number;
+  matches: number;
+  totalAnomalies: number;
+  totalTime: number;
+};
+
+function StatisticsView({
+  stats,
+  onRestart,
+}: {
+  stats: GameStats;
+  onRestart: () => void;
+}) {
+  const minutes = Math.floor(stats.totalTime / 60000);
+  const seconds = Math.floor((stats.totalTime % 60000) / 1000);
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black flex items-center justify-center p-5">
+      <Card className="w-full max-w-md bg-black border border-red-900 p-6 text-white">
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-black text-red-600 tracking-widest">
+            TINDEATH
+          </h1>
+
+          <p className="text-white/50 text-xs tracking-[0.3em] mt-2">
+            RELATORIO DA PARTIDA
+          </p>
+
+          <h2 className="text-2xl font-bold mt-8">
+            Você sobreviveu.
+          </h2>
+
+  
+        </div>
+
+        <div className="space-y-4">
+          <div className="bg-white/5 border border-white/10 rounded-xl p-4 flex justify-between items-center">
+            <span className="text-white/60">Tempo de jogo</span>
+            <span className="text-xl font-bold text-white">
+              {String(minutes).padStart(2, "0")}:
+              {String(seconds).padStart(2, "0")}
+            </span>
+          </div>
+
+          <div className="bg-red-950/30 border border-red-900 rounded-xl p-4 flex justify-between items-center">
+            <span className="text-white/70">Total de Anomalias</span>
+            <span className="text-2xl font-black text-red-500">
+              {stats.totalAnomalies}
+            </span>
+          </div>
+
+          <div className="bg-green-950/20 border border-green-900 rounded-xl p-4 flex justify-between items-center">
+            <span className=" text-white/70">Matches realizados</span>
+            <span className="text-2xl font-black text-green-500">
+              {stats.matches}
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-8 text-center">
+          <p className="text-xs text-white/30 mb-5">
+            SYSTEM STATUS: COMPLETED
+          </p>
+
+          <Button
+            onClick={onRestart}
+            className="w-full bg-red-800 hover:bg-red-700 font-bold"
+          >
+            Jogar novamente
+          </Button>
+        </div>
+      </Card>
+    </div>
   );
 }
 function StoryIntro({
@@ -972,14 +1107,21 @@ function WonView2({ onReset }: { onReset: () => void }) {
 ];
 
   useEffect(() => {
-    if (step < texts.length - 1) {
-      const timer = setTimeout(() => {
-        setStep((s) => s + 1);
-      }, 2500);
+  if (step < texts.length - 1) {
+    const timer = setTimeout(() => {
+      setStep((s) => s + 1);
+    }, 2500);
 
-      return () => clearTimeout(timer);
-    }
-  }, [step]);
+    return () => clearTimeout(timer);
+  }
+
+  // Depois do último texto, aguarda 3 segundos e avança
+  const timer = setTimeout(() => {
+    onReset();
+  }, 2000);
+
+  return () => clearTimeout(timer);
+}, [step]);
 
   return (
     <Card className="p-8 bg-black border-0 text-center">
@@ -992,15 +1134,6 @@ function WonView2({ onReset }: { onReset: () => void }) {
         </p>
       </div>
 
-      {step === texts.length - 1 && (
-        <Button
-          onClick={onReset}
-          size="lg"
-          className="w-full bg-black text-white hover:bg-black"
-        >
-          Recomeçar
-        </Button>
-      )}
     </Card>
   );
 }
@@ -1367,4 +1500,3 @@ function WonView({ onContinue }: { onContinue: () => void }) {
     </>
   );
 }
-

@@ -452,103 +452,136 @@ export function generateDay(runSeed: string, day: number): DayProfile[] {
 
   const rand = mulberry32(hashStr(`${runSeed}::day-${day}`));
 
-  // 75% chance the day has a single anomaly hidden among the 8 profiles.
-  // The other 25%, the day is completely clean — the player must trust nothing.
+  // 75% é possível que o dia apresente uma única anomalia oculta entre os 8 perfis.
+  // Nos outros 25%, o cenário está totalmente limpo — o jogador não deve confiar em nada.
   const dayHasAnomaly = rand() < 0.75;
   const baseline = CANONICAL_PROFILES.map((p) => ({ ...p, hasAnomaly: false }));
   if (!dayHasAnomaly) return baseline;
 
  const targetIdx = Math.floor(rand() * CANONICAL_PROFILES.length);
 
-let kind: AnomalyKind;
-if (day <= 4) {
-  kind = ["name", "age","photo"][
-    Math.floor(rand() * 3)
-  ] as AnomalyKind;
-} else if (day <= 5) {
-  kind = ["bio","location"] [
-    Math.floor(rand() * 2)
-  ] as AnomalyKind;
-} else if (day === 6) {
-  kind = ["name","age", "bio"][
-    Math.floor(rand() * 3)
-  ] as AnomalyKind;
-} else {
-  kind = "photo";
+// Sorteia se aparecerá 1 ou 2 anomalias
+const anomalyCount = rand() < 0.5 ? 1 : 2;
+
+// Escolhe perfis diferentes para receber as anomalias
+const targetIndices: number[] = [];
+
+while (targetIndices.length < anomalyCount) {
+  const targetIdx = Math.floor(
+    rand() * CANONICAL_PROFILES.length
+  );
+
+  if (!targetIndices.includes(targetIdx)) {
+    targetIndices.push(targetIdx);
+  }
 }
 
-const p = CANONICAL_PROFILES[targetIdx];
+// Aplica uma anomalia em cada perfil sorteado
+for (const targetIdx of targetIndices) {
+  let kind: AnomalyKind;
 
+  if (day <= 4) {
+    kind = ["name", "age", "bio", "photo", "location"][
+      Math.floor(rand() * 5)
+    ] as AnomalyKind;
 
-const modified: DayProfile = {
-  ...p,
-  hasAnomaly: true,
-  anomalyKind: kind,
-};
-if (kind === "name") {
-   const nameAnomalies = PROFILE_NAME_ANOMALIES[p.id];
-   if(nameAnomalies?.length){
-    modified.name =
-    nameAnomalies[
-      Math.floor(rand() * nameAnomalies.length)
-    ];
-   }
+  } else if (day <= 5) {
+    kind = ["bio", "location"][
+      Math.floor(rand() * 2)
+    ] as AnomalyKind;
 
-} else if (kind === "bio") {
-  const bioAnomalies = PROFILE_BIO_ANOMALIES[p.id];
-  if (bioAnomalies?.length) {
-    modified.bio =
-      bioAnomalies[
-        Math.floor(rand() * bioAnomalies.length)
-      ];
+  } else if (day === 6) {
+    kind = ["age", "bio"][
+      Math.floor(rand() * 2)
+    ] as AnomalyKind;
+
+  } else {
+    kind = "photo";
   }
 
-} else if (kind === "age") {
-  modified.age =
-    ANOMALY_AGE[Math.floor(rand() * ANOMALY_AGE.length)];
+  const p = CANONICAL_PROFILES[targetIdx];
 
-} else if (kind === "photo") {
-  const profileAnomalies = PROFILE_ANOMALIES[p.id];
+  const modified: DayProfile = {
+    ...p,
+    hasAnomaly: true,
+    anomalyKind: kind,
+  };
 
-  if (profileAnomalies) {
-    const availableSlots = Object.keys(profileAnomalies).map(
-      (k) => Number(k) as 0 | 1 | 2
-    );
+  if (kind === "name") {
+    const nameAnomalies = PROFILE_NAME_ANOMALIES[p.id];
 
-    if (availableSlots.length > 0) {
-      const slot =
-        availableSlots[Math.floor(rand() * availableSlots.length)];
+    if (nameAnomalies?.length) {
+      modified.name =
+        nameAnomalies[
+          Math.floor(rand() * nameAnomalies.length)
+        ];
+    }
 
-      const anomalyOptions = profileAnomalies[slot];
+  } else if (kind === "bio") {
+    const bioAnomalies = PROFILE_BIO_ANOMALIES[p.id];
 
-      if (anomalyOptions?.length) {
-        const chosenAnomaly =
-          anomalyOptions[
-            Math.floor(rand() * anomalyOptions.length)
+    if (bioAnomalies?.length) {
+      modified.bio =
+        bioAnomalies[
+          Math.floor(rand() * bioAnomalies.length)
+        ];
+    }
+
+  } else if (kind === "age") {
+    modified.age =
+      ANOMALY_AGE[
+        Math.floor(rand() * ANOMALY_AGE.length)
+      ];
+
+  } else if (kind === "photo") {
+    const profileAnomalies = PROFILE_ANOMALIES[p.id];
+
+    if (profileAnomalies) {
+      const availableSlots = Object.keys(profileAnomalies).map(
+        (k) => Number(k) as 0 | 1 | 2
+      );
+
+      if (availableSlots.length > 0) {
+        const slot =
+          availableSlots[
+            Math.floor(rand() * availableSlots.length)
           ];
 
-        const newPhotos = [...p.photos] as [
-          string,
-          string,
-          string
-        ];
-        newPhotos[slot] = chosenAnomaly;
-        modified.photos = newPhotos;
-        modified.anomalyPhotoIndex = slot;
+        const anomalyOptions = profileAnomalies[slot];
+
+        if (anomalyOptions?.length) {
+          const chosenAnomaly =
+            anomalyOptions[
+              Math.floor(rand() * anomalyOptions.length)
+            ];
+
+          const newPhotos = [...p.photos] as [
+            string,
+            string,
+            string
+          ];
+
+          newPhotos[slot] = chosenAnomaly;
+          modified.photos = newPhotos;
+          modified.anomalyPhotoIndex = slot;
+        }
       }
     }
+
+  } else if (kind === "location") {
+    const locationAnomalies = PROFILE_LOCATION_ANOMALIES[p.id];
+
+    if (locationAnomalies?.length) {
+      modified.location =
+        locationAnomalies[
+          Math.floor(rand() * locationAnomalies.length)
+        ];
+    }
   }
-}
-else if (kind === "location") {
-  const locationAnomalies = PROFILE_LOCATION_ANOMALIES[p.id];
-  if (locationAnomalies?.length) {
-    modified.location =
-      locationAnomalies[
-        Math.floor(rand() * locationAnomalies.length)
-      ];
-  }
+
+  baseline[targetIdx] = modified;
 }
 
-baseline[targetIdx] = modified;
 return baseline;
+
 }
